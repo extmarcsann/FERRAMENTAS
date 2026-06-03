@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Farol – Fechamento de Gaiolas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0d1117; color:#fff; font-family:'Segoe UI',sans-serif; padding:24px; }
+
+.header { text-align:center; margin-bottom:20px; }
+.header h1 { font-size:20px; color:#58d9f9; letter-spacing:2px; }
+.header p { font-size:12px; color:#888; margin-top:5px; }
+
+.top-bar {
+  display:flex; justify-content:space-between; align-items:center;
+  background:#161b22; border-radius:12px; padding:12px 20px;
+  border:1px solid #21262d; margin-bottom:20px; flex-wrap:wrap; gap:10px;
+}
+.top-bar-info { font-size:12px; color:#aaa; flex:1; }
+.top-bar-info strong { color:#58d9f9; }
+.top-bar-btns { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.btn-importar { padding:10px 22px; background:#1f6feb; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-importar:hover { background:#388bfd; }
+.btn-query { padding:10px 22px; background:#1a3a22; color:#3fb950; border:1px solid #3fb950; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-query:hover { background:#3fb950; color:#0d1117; }
+.btn-whatsapp { padding:10px 22px; background:#1a2a1a; color:#25d366; border:1px solid #25d366; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-whatsapp:hover { background:#25d366; color:#0d1117; }
+.btn-premissas { padding:10px 22px; background:#1a2a3a; color:#f0a500; border:1px solid #f0a500; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-premissas:hover { background:#f0a500; color:#0d1117; }
+.btn-como-usar { padding:10px 22px; background:#1a1a3a; color:#d2a8ff; border:1px solid #d2a8ff; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-como-usar:hover { background:#d2a8ff; color:#0d1117; }
+
+.modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.78); z-index:1000; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.modal-overlay.active { display:flex; }
+.modal { background:#161b22; border-radius:16px; padding:28px; border:1px solid #30363d; width:90%; max-width:720px; max-height:90vh; overflow-y:auto; animation:slideIn .25s ease; }
+@keyframes slideIn { from { transform:translateY(-30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+.modal-header h2 { font-size:16px; color:#58d9f9; font-weight:700; }
+.modal-close { background:#21262d; border:1px solid #30363d; color:#aaa; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+.modal-close:hover { background:#f85149; color:#fff; border-color:#f85149; }
+.modal label { font-size:12px; color:#58d9f9; font-weight:600; display:block; margin-bottom:8px; }
+.modal textarea { width:100%; height:180px; background:#0d1117; border:1px solid #30363d; color:#ccc; padding:12px; border-radius:8px; font-size:11px; font-family:monospace; resize:vertical; outline:none; line-height:1.6; }
+.modal textarea:focus { border-color:#58d9f9; }
+.paste-hint { font-size:10px; color:#555; margin-top:6px; line-height:1.6; }
+.paste-hint strong { color:#58d9f9; }
+.modal-btns { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+.btn-primary { padding:9px 22px; background:#1f6feb; color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; }
+.btn-primary:hover { background:#388bfd; }
+.btn-example { padding:9px 18px; background:#0e3a2e; color:#3fb950; border:1px solid #3fb950; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600; }
+.btn-example:hover { background:#1a5c3a; }
+.btn-secondary { padding:9px 16px; background:#21262d; color:#aaa; border:1px solid #30363d; border-radius:8px; font-size:12px; cursor:pointer; }
+.btn-secondary:hover { background:#30363d; color:#fff; }
+.modal-status { margin-top:12px; font-size:12px; color:#3fb950; display:none; padding:8px 12px; background:#0e3a2e; border-radius:8px; border:1px solid #3fb950; }
+
+.query-period { background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:14px 16px; margin-bottom:14px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.query-period label { font-size:11px; color:#aaa; font-weight:600; margin-bottom:4px; display:block; }
+.query-period input[type="date"] { background:#161b22; border:1px solid #30363d; color:#fff; padding:7px 12px; border-radius:8px; font-size:12px; outline:none; }
+.query-period input[type="date"]:focus { border-color:#3fb950; }
+.period-arrow { color:#555; font-size:18px; align-self:flex-end; padding-bottom:6px; }
+.period-preview { font-size:11px; color:#3fb950; align-self:flex-end; padding-bottom:6px; font-family:monospace; }
+.query-facility { background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:14px 16px; margin-bottom:14px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.query-facility label { font-size:11px; color:#aaa; font-weight:600; margin-bottom:4px; display:block; }
+.query-facility input[type="text"] { background:#161b22; border:1px solid #30363d; color:#fff; padding:7px 12px; border-radius:8px; font-size:12px; outline:none; min-width:180px; }
+.query-facility input[type="text"]:focus { border-color:#f0a500; }
+.query-box { background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:16px; font-family:monospace; font-size:12px; color:#ccc; line-height:1.8; overflow-x:auto; margin-bottom:16px; white-space:pre; }
+.kw { color:#f0c040; } .cm { color:#555; font-style:italic; } .str { color:#3fb950; } .fn { color:#d2a8ff; } .dt { color:#58d9f9; font-weight:700; } .fc { color:#f0a500; font-weight:700; }
+.btn-copiar { padding:10px 28px; background:#3fb950; color:#0d1117; border:none; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:8px; }
+.btn-copiar:hover { background:#52d668; }
+.btn-copiar.copiado { background:#58d9f9; color:#0d1117; }
+.query-hint { font-size:11px; color:#555; line-height:1.7; margin-top:12px; padding:10px 12px; background:#0d1117; border-radius:8px; border-left:3px solid #30363d; }
+.query-hint strong { color:#aaa; }
+
+.wpp-preview { background:#0d1117; border:1px solid #25d366; border-radius:12px; padding:18px; font-family:monospace; font-size:12px; line-height:1.9; color:#ccc; white-space:pre-wrap; margin-bottom:16px; max-height:420px; overflow-y:auto; }
+.btn-copiar-wpp { padding:10px 28px; background:#25d366; color:#0d1117; border:none; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:8px; }
+.btn-copiar-wpp:hover { background:#2eea72; }
+.btn-copiar-wpp.copiado { background:#58d9f9; color:#0d1117; }
+
+#modalPremissas, #modalComoUsar {
+  display:none; position:fixed; z-index:9999;
+  left:0; top:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.78); justify-content:center; align-items:center;
+  backdrop-filter:blur(4px);
+}
+#modalPremissas .modal-box, #modalComoUsar .modal-box {
+  background:#161b22; padding:30px; border-radius:16px;
+  max-width:520px; width:90%; position:relative;
+  border:1px solid #30363d; animation:slideIn .25s ease;
+}
+#modalPremissas .modal-box h2 { margin-top:0; color:#f0a500; font-size:16px; }
+#modalComoUsar .modal-box h2 { margin-top:0; color:#d2a8ff; font-size:16px; }
+#modalPremissas .modal-box ul, #modalComoUsar .modal-box ol { padding-left:18px; }
+#modalPremissas .modal-box li, #modalComoUsar .modal-box li { font-size:13px; color:#ccc; line-height:2; }
+#modalPremissas .modal-box li strong, #modalComoUsar .modal-box li strong { color:#fff; }
+.fechar-modal-box { position:absolute; top:12px; right:16px; font-size:22px; cursor:pointer; color:#aaa; background:#21262d; border:1px solid #30363d; border-radius:8px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+.fechar-modal-box:hover { background:#f85149; color:#fff; border-color:#f85149; }
+
+.filtros-bar { background:#161b22; border-radius:12px; padding:16px 20px; border:1px solid #21262d; margin-bottom:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+.filtro-group { display:flex; flex-direction:column; gap:5px; }
+.filtro-group label { font-size:11px; color:#aaa; font-weight:600; }
+.filtro-group input, .filtro-group select { background:#0d1117; border:1px solid #30363d; color:#fff; padding:7px 12px; border-radius:8px; font-size:12px; outline:none; }
+.filtro-group input:focus, .filtro-group select:focus { border-color:#58d9f9; }
+.periodo-rapido { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
+.btn-periodo { padding:8px 14px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid #30363d; background:#21262d; color:#aaa; transition:all .2s; }
+.btn-hoje  { border-color:#3fb950; color:#3fb950; background:#0e3a22; }
+.btn-hoje:hover,  .btn-hoje.ativo  { background:#3fb950; color:#0d1117; border-color:#3fb950; }
+.btn-ontem { border-color:#f0c040; color:#f0c040; background:#3a3010; }
+.btn-ontem:hover, .btn-ontem.ativo { background:#f0c040; color:#0d1117; border-color:#f0c040; }
+.btn-7dias { border-color:#d2a8ff; color:#d2a8ff; background:#1a1030; }
+.btn-7dias:hover, .btn-7dias.ativo { background:#d2a8ff; color:#0d1117; border-color:#d2a8ff; }
+.btn-filtrar { padding:8px 20px; background:#1f6feb; color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; align-self:flex-end; }
+.btn-limpar  { padding:8px 16px; background:#21262d; color:#aaa; border:1px solid #30363d; border-radius:8px; font-size:12px; cursor:pointer; align-self:flex-end; }
+.filtro-status { font-size:11px; color:#58d9f9; align-self:flex-end; padding-bottom:8px; }
+
+.view-switcher { display:flex; gap:0; margin-bottom:20px; background:#161b22; border-radius:10px; padding:4px; border:1px solid #21262d; width:fit-content; }
+.btn-view { padding:9px 22px; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; background:transparent; color:#aaa; }
+.btn-view.ativo { background:#1f6feb; color:#fff; }
+.btn-view:not(.ativo):hover { color:#fff; background:#21262d; }
+
+.empty-state { text-align:center; padding:80px 20px; background:#161b22; border-radius:12px; border:1px solid #21262d; margin-bottom:20px; }
+.empty-state .icon { font-size:52px; margin-bottom:14px; }
+.empty-state h3 { color:#fff; font-size:15px; margin-bottom:8px; }
+.empty-state p { color:#aaa; font-size:12px; line-height:1.8; }
+.btn-importar-empty { margin-top:18px; padding:10px 26px; background:#1f6feb; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-importar-empty:hover { background:#388bfd; }
+
+#viewConsolidado { display:none; }
+#viewPorDia { display:none; }
+
+.geral-destaque { background:#161b22; border-radius:12px; padding:20px 26px; border:2px solid; margin-bottom:20px; display:flex; align-items:center; gap:28px; flex-wrap:wrap; }
+.geral-destaque.ok     { border-color:#3fb950; }
+.geral-destaque.warn   { border-color:#f0c040; }
+.geral-destaque.critic { border-color:#f85149; }
+.geral-pct { font-size:52px; font-weight:800; line-height:1; }
+.geral-destaque.ok     .geral-pct { color:#3fb950; }
+.geral-destaque.warn   .geral-pct { color:#f0c040; }
+.geral-destaque.critic .geral-pct { color:#f85149; }
+.geral-info { flex:1; min-width:200px; }
+.geral-info h2 { font-size:15px; color:#fff; margin-bottom:6px; }
+.geral-info p  { font-size:12px; color:#aaa; line-height:1.9; }
+.geral-bar-wrap { width:100%; background:#21262d; border-radius:6px; height:12px; position:relative; overflow:hidden; margin-top:10px; }
+.geral-bar-fill { height:12px; border-radius:6px; position:absolute; left:0; transition:width .5s; }
+.geral-bar-target { position:absolute; top:-3px; width:3px; height:18px; background:#58d9f9; z-index:10; }
+.geral-badge { padding:4px 14px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; margin-bottom:8px; }
+.geral-destaque.ok     .geral-badge { background:#1a3a22; color:#3fb950; }
+.geral-destaque.warn   .geral-badge { background:#3a3010; color:#f0c040; }
+.geral-destaque.critic .geral-badge { background:#3a1010; color:#f85149; }
+
+.kpi-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+.kpi { flex:1; min-width:130px; background:#161b22; border-radius:10px; padding:14px 16px; border-top:3px solid; text-align:center; }
+.kpi.total  { border-color:#58d9f9; }
+.kpi.auto   { border-color:#3fb950; }
+.kpi.manual { border-color:#f0c040; }
+.kpi.gap    { border-color:#f85149; }
+.kpi .num { font-size:26px; font-weight:700; }
+.kpi .lbl { font-size:11px; color:#aaa; margin-top:4px; line-height:1.6; }
+.kpi.total  .num { color:#58d9f9; }
+.kpi.auto   .num { color:#3fb950; }
+.kpi.manual .num { color:#f0c040; }
+
+.section-title { font-size:13px; color:#58d9f9; letter-spacing:1px; margin-bottom:12px; border-left:3px solid #58d9f9; padding-left:10px; font-weight:600; }
+
+.ciclo-row { display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+.ciclo-card { flex:1; min-width:140px; background:#161b22; border-radius:10px; padding:14px; border:1px solid #21262d; }
+.ciclo-card.ok     { border-top:3px solid #3fb950; }
+.ciclo-card.warn   { border-top:3px solid #f0c040; }
+.ciclo-card.critic { border-top:3px solid #f85149; }
+.ciclo-card h3 { font-size:14px; font-weight:700; margin-bottom:6px; }
+.ciclo-card .total-c { font-size:17px; font-weight:700; color:#58d9f9; }
+.ciclo-card .pct-auto { font-size:22px; font-weight:800; margin:6px 0 4px; }
+.ciclo-card.ok     .pct-auto { color:#3fb950; }
+.ciclo-card.warn   .pct-auto { color:#f0c040; }
+.ciclo-card.critic .pct-auto { color:#f85149; }
+.ciclo-card .sub { font-size:11px; color:#aaa; line-height:1.8; margin-bottom:8px; }
+.status-badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:10px; font-weight:700; margin-bottom:8px; }
+.badge-ok     { background:#1a3a22; color:#3fb950; }
+.badge-warn   { background:#3a3010; color:#f0c040; }
+.badge-critic { background:#3a1010; color:#f85149; }
+.bar-wrap { background:#21262d; border-radius:4px; height:8px; position:relative; overflow:hidden; }
+.bar-auto-fill   { height:8px; background:#3fb950; position:absolute; left:0; }
+.bar-manual-fill { height:8px; background:#f0c040; position:absolute; }
+.bar-target { position:absolute; top:-2px; width:2px; height:12px; background:#58d9f9; z-index:10; }
+.bar-label { font-size:9px; color:#58d9f9; margin-top:4px; text-align:right; }
+
+.charts-row { display:flex; gap:14px; margin-bottom:20px; }
+.chart-box { flex:1; background:#161b22; border-radius:10px; padding:16px; border:1px solid #21262d; }
+.chart-box.wide { flex:2; }
+
+.table-header-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.table-header-row .section-title { margin-bottom:0; }
+.btn-download-csv { padding:8px 18px; background:#0e1f3a; color:#58d9f9; border:1px solid #58d9f9; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:6px; }
+.btn-download-csv:hover { background:#58d9f9; color:#0d1117; }
+
+.table-box { background:#161b22; border-radius:10px; padding:16px; border:1px solid #21262d; margin-bottom:20px; overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:11px; }
+thead tr { background:#0d1117; }
+thead th { padding:8px 12px; color:#58d9f9; text-align:left; font-weight:600; white-space:nowrap; }
+tbody tr { border-bottom:1px solid #21262d; transition:background .15s; }
+tbody tr:hover { background:#1c2128; }
+tbody td { padding:7px 12px; color:#ccc; white-space:nowrap; }
+.tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
+.tag.auto   { background:#1a3a22; color:#3fb950; }
+.tag.manual { background:#3a3010; color:#f0c040; }
+.pag-row { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+.pag-btn { padding:5px 14px; background:#21262d; border:1px solid #30363d; color:#aaa; border-radius:6px; cursor:pointer; font-size:11px; }
+.pag-btn:hover,.pag-btn.active { background:#1f6feb; color:#fff; border-color:#1f6feb; }
+.pag-info { font-size:11px; color:#666; text-align:center; margin-top:6px; }
+
+.pordia-controls { background:#161b22; border-radius:12px; padding:16px 20px; border:1px solid #21262d; margin-bottom:20px; }
+.pordia-controls h3 { font-size:13px; color:#58d9f9; margin-bottom:12px; font-weight:600; }
+.ciclo-flags { display:flex; gap:10px; flex-wrap:wrap; }
+.flag-ciclo { display:flex; align-items:center; gap:8px; padding:7px 14px; border-radius:8px; border:1px solid #30363d; background:#21262d; cursor:pointer; transition:all .2s; user-select:none; font-size:12px; font-weight:600; color:#aaa; }
+.flag-ciclo.checked { border-color:var(--cor); color:var(--cor); background:color-mix(in srgb, var(--cor) 15%, #0d1117); }
+.flag-ciclo .dot { width:10px; height:10px; border-radius:50%; background:var(--cor); display:inline-block; }
+.evolucao-box { background:#161b22; border-radius:12px; padding:20px; border:1px solid #21262d; margin-bottom:20px; }
+.evolucao-box h3 { font-size:13px; color:#58d9f9; margin-bottom:16px; font-weight:600; }
+.resumo-dias { display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+.resumo-dia-card { flex:1; min-width:160px; background:#161b22; border-radius:10px; padding:14px; border:1px solid #21262d; border-top:3px solid #58d9f9; }
+.resumo-dia-card .dia-label { font-size:11px; color:#aaa; margin-bottom:6px; }
+.resumo-dia-card .dia-pct { font-size:22px; font-weight:800; }
+.resumo-dia-card .dia-sub { font-size:10px; color:#aaa; margin-top:4px; line-height:1.7; }
+
+.footer { background:#0e1f3a; border:1px solid #58d9f9; border-radius:10px; padding:12px 18px; text-align:center; margin-bottom:20px; }
+.footer span { color:#58d9f9; font-size:12px; font-weight:600; }
+.footer p { color:#fff; font-size:13px; font-weight:700; margin-top:4px; }
+.rodape-dev { text-align:center; padding:18px 0 8px 0; font-size:13px; color:#555; }
+.rodape-dev strong { color:#aaa; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏭 FAROL OPERACIONAL – FECHAMENTO DE GAIOLAS</h1>
+  <p>🎯 Target Automático: <strong style="color:#58d9f9">70%</strong> &nbsp;|&nbsp; Filtre por data, período ou ciclo</p>
+</div>
+
+<div class="top-bar">
+  <div class="top-bar-info" id="topBarInfo">
+    <strong>Nenhum dado carregado</strong> — clique em Importar Dados para começar
+  </div>
+  <div class="top-bar-btns">
+    <button class="btn-premissas" onclick="abrirPremissas()">📋 Premissas do Processo</button>
+    <button class="btn-como-usar" onclick="abrirComoUsar()">❓ Como usar</button>
+    <button class="btn-whatsapp"  onclick="abrirModalWhatsapp()">💬 Gerar Farol WhatsApp</button>
+    <button class="btn-query"     onclick="abrirModalQuery()">🗄️ QUERY</button>
+    <button class="btn-importar"  onclick="abrirModal()">📋 Importar Dados</button>
+  </div>
+</div>
+
+<div class="filtros-bar">
+  <div class="filtro-group">
+    <label>📅 DATA INÍCIO</label>
+    <input type="date" id="filtroInicio">
+  </div>
+  <div class="filtro-group">
+    <label>📅 DATA FIM</label>
+    <input type="date" id="filtroFim">
+  </div>
+  <div class="filtro-group">
+    <label>🔵 CICLO</label>
+    <select id="filtroCiclo"><option value="">Todos</option></select>
+  </div>
+  <div class="periodo-rapido">
+    <button class="btn-periodo btn-hoje"  onclick="filtrarPeriodo('hoje',this)">📅 Hoje</button>
+    <button class="btn-periodo btn-ontem" onclick="filtrarPeriodo('ontem',this)">🕐 Ontem</button>
+    <button class="btn-periodo btn-7dias" onclick="filtrarPeriodo('7dias',this)">📆 Últimos 7 dias</button>
+  </div>
+  <button class="btn-filtrar" onclick="aplicarFiltros()">🔍 Filtrar</button>
+  <button class="btn-limpar"  onclick="limparFiltros()">✕ Limpar</button>
+  <div class="filtro-status" id="filtroStatus"></div>
+</div>
+
+<div class="view-switcher">
+  <button class="btn-view ativo" id="btnConsolidado" onclick="trocarView('consolidado')">📊 Ver Consolidado</button>
+  <button class="btn-view"       id="btnPorDia"      onclick="trocarView('pordia')">📈 Ver por Dia</button>
+</div>
+
+<div class="empty-state" id="emptyState">
+  <div class="icon">🏭</div>
+  <h3>Nenhum dado carregado</h3>
+  <p>Importe sua base para visualizar o dashboard operacional.<br>Cole os dados diretamente do BigQuery ou sistema.</p>
+  <button class="btn-importar-empty" onclick="abrirModal()">📋 Importar Dados</button>
+</div>
+
+<!-- ══ VIEW CONSOLIDADO ══ -->
+<div id="viewConsolidado">
+  <div class="section-title">🎯 RESULTADO GERAL</div>
+  <div class="geral-destaque" id="geralDestaque">
+    <div class="geral-pct" id="geralPct">–</div>
+    <div class="geral-info">
+      <span class="geral-badge" id="geralBadge">–</span>
+      <h2 id="geralTitulo">–</h2>
+      <p id="geralDesc">–</p>
+      <div class="geral-bar-wrap">
+        <div class="geral-bar-fill" id="geralBarFill"></div>
+        <div class="geral-bar-target" style="left:70%"></div>
+      </div>
+      <div style="font-size:9px;color:#58d9f9;text-align:right;margin-top:3px">▲ meta 70%</div>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi total"><div class="num" id="kpiTotal">–</div><div class="lbl">📦 Total Gaiolas</div></div>
+    <div class="kpi auto"><div class="num" id="kpiAuto">–</div><div class="lbl" id="kpiAutoLbl">🤖 Automático</div></div>
+    <div class="kpi manual"><div class="num" id="kpiManual">–</div><div class="lbl" id="kpiManualLbl">✋ Manual</div></div>
+    <div class="kpi gap"><div class="num" id="kpiGap">–</div><div class="lbl">📉 Gap vs Target 70%</div></div>
+  </div>
+
+  <div class="section-title">📊 BREAKDOWN POR CICLO</div>
+  <div class="ciclo-row" id="cicloRow"></div>
+
+  <div class="charts-row">
+    <div class="chart-box wide"><canvas id="barChart" height="120"></canvas></div>
+    <div class="chart-box"><canvas id="donutChart" height="120"></canvas></div>
+  </div>
+
+  <div class="table-header-row">
+    <div class="section-title">📋 REGISTROS DETALHADOS</div>
+    <button class="btn-download-csv" onclick="downloadCSV()">⬇️ Download CSV</button>
+  </div>
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>ID Carrinho</th><th>Ciclo</th><th>Ciclo Original</th>
+          <th>Ação Sistema</th><th>Status</th><th>Data</th><th>Destino</th><th>Tipo</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaBody"></tbody>
+    </table>
+    <div class="pag-row" id="paginacao"></div>
+    <div class="pag-info" id="pagInfo"></div>
+  </div>
+
+  <div class="footer">
+    <span id="footerPeriodo">📋 RESUMO EXECUTIVO | 🎯 Target: 70% Automático</span>
+    <p id="footerResumo">–</p>
+  </div>
+</div>
+
+<!-- ══ VIEW POR DIA ══ -->
+<div id="viewPorDia">
+  <div class="pordia-controls">
+    <h3>🔵 Selecione os ciclos para comparar:</h3>
+    <div class="ciclo-flags" id="cicloFlags"></div>
+  </div>
+  <div class="evolucao-box">
+    <h3>📈 Evolução diária — % Automático por ciclo</h3>
+    <canvas id="evolucaoChart" height="100"></canvas>
+  </div>
+  <div class="section-title">📅 RESUMO POR DIA</div>
+  <div class="resumo-dias" id="resumoDias"></div>
+</div>
+
+<!-- ══ MODAL IMPORTAR ══ -->
+<div class="modal-overlay" id="modalOverlay" onclick="fecharModalFora(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📋 Importar Dados</h2>
+      <button class="modal-close" onclick="fecharModal()">✕</button>
+    </div>
+    <label>COLE OS DADOS AQUI (formato tabulado — igual ao exportado do BigQuery)</label>
+    <textarea id="pasteArea" placeholder="Cole aqui os dados copiados do BigQuery..."></textarea>
+    <p class="paste-hint">
+      Coluna principal: <strong>ciclo (coluna B)</strong> — sufixo após o último <strong>_</strong><br>
+      Exemplos: C2_PM1 → PM1 | VW3_AMDE → AMDE | X1_SD → SD | X1_CHP → CHP<br>
+      <strong style="color:#f85149">Registros com coluna B numérica são ignorados automaticamente.</strong>
+    </p>
+    <div class="modal-btns">
+      <button class="btn-primary"   onclick="processarColagem()">▶ Processar Dados</button>
+      <button class="btn-example"   onclick="carregarExemplo()">📂 Carregar Exemplo</button>
+      <button class="btn-secondary" onclick="limparArea()">🗑 Limpar</button>
+      <button class="btn-secondary" onclick="fecharModal()">✕ Fechar</button>
+    </div>
+    <div class="modal-status" id="modalStatus"></div>
+  </div>
+</div>
+
+<!-- ══ MODAL QUERY ══ -->
+<div class="modal-overlay" id="modalQueryOverlay" onclick="fecharModalQueryFora(event)">
+  <div class="modal" style="max-width:800px">
+    <div class="modal-header">
+      <h2>🗄️ QUERY – BigQuery</h2>
+      <button class="modal-close" onclick="fecharModalQuery()">✕</button>
+    </div>
+    <p style="font-size:12px;color:#aaa;margin-bottom:14px;">Selecione o <strong style="color:#58d9f9">período</strong> e o <strong style="color:#f0a500">Facility ID</strong> — a query é atualizada automaticamente.</p>
+
+    <!-- Período -->
+    <div class="query-period">
+      <div><label>📅 DATA INÍCIO</label><input type="date" id="queryDataInicio" onchange="atualizarQueryPreview()"></div>
+      <div class="period-arrow">→</div>
+      <div><label>📅 DATA FIM</label><input type="date" id="queryDataFim" onchange="atualizarQueryPreview()"></div>
+      <div class="period-preview" id="periodPreview">Selecione as datas acima</div>
+    </div>
+
+    <!-- Facility ID -->
+    <div class="query-facility">
+      <div>
+        <label>🏭 FACILITY ID</label>
+        <input type="text" id="queryFacility" value="SSP15" placeholder="Ex: SSP15" oninput="atualizarQueryPreview()">
+      </div>
+      <div style="font-size:11px;color:#555;align-self:flex-end;padding-bottom:6px;">
+        Padrão: <strong style="color:#f0a500">SSP15</strong> — altere para outro CD se necessário
+      </div>
+    </div>
+
+    <div class="query-box" id="queryBox"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn-copiar" id="btnCopiar" onclick="copiarQuery()">📋 Copiar Query</button>
+      <button class="btn-secondary" onclick="fecharModalQuery()">✕ Fechar</button>
+    </div>
+    <div class="query-hint">
+      <strong>💡 Como usar:</strong><br>
+      1. Selecione o período<br>
+      2. Informe o Facility ID desejado<br>
+      3. Copie a query<br>
+      4. Execute no BigQuery<br>
+      5. Cole o resultado em <strong style="color:#3fb950">📋 Importar Dados</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL WHATSAPP ══ -->
+<div class="modal-overlay" id="modalWppOverlay" onclick="fecharModalWppFora(event)">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h2>💬 Farol WhatsApp</h2>
+      <button class="modal-close" onclick="fecharModalWpp()">✕</button>
+    </div>
+    <p style="font-size:12px;color:#aaa;margin-bottom:14px;">Preview gerado com os dados atuais.</p>
+    <div class="wpp-preview" id="wppPreview"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn-copiar-wpp" id="btnCopiarWpp" onclick="copiarWpp()">📋 Copiar Farol</button>
+      <button class="btn-secondary" onclick="fecharModalWpp()">✕ Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL PREMISSAS ══ -->
+<div id="modalPremissas">
+  <div class="modal-box">
+    <span class="fechar-modal-box" onclick="fecharPremissas()">✕</span>
+    <h2>📋 Premissas do Processo</h2>
+    <ul>
+      <li>O fechamento automático considera gaiolas com status <strong>FECHADO</strong> no sistema.</li>
+      <li>A meta estabelecida para fechamento automático é de <strong>70%</strong>.</li>
+      <li>Registros sem movimentação nas últimas 24h são desconsiderados.</li>
+      <li>O indicador é atualizado diariamente via BigQuery.</li>
+      <li>Gaiolas com divergência de volume são tratadas manualmente.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══ MODAL COMO USAR ══ -->
+<div id="modalComoUsar">
+  <div class="modal-box">
+    <span class="fechar-modal-box" onclick="fecharComoUsar()">✕</span>
+    <h2>❓ Como usar o Farol</h2>
+    <ol>
+      <li>Selecione os <strong>filtros desejados</strong> (data, período ou ciclo).</li>
+      <li>Clique em <strong>"QUERY"</strong> para gerar o código BigQuery com o período e Facility desejados.</li>
+      <li>Cole a query no <strong>BigQuery</strong> e execute.</li>
+      <li>Importe o resultado clicando em <strong>"Importar Dados"</strong>.</li>
+      <li>Visualize os indicadores no <strong>dashboard</strong> e exporte em CSV se necessário.</li>
+      <li>Use o <strong>Farol WhatsApp</strong> para copiar o resumo formatado.</li>
+    </ol>
+  </div>
+</div>
+<script>
+const QUERY_BASE=`SELECT
+    CONTAINER_ID AS id_carrinho,
+    ASSIGNMENT AS ciclo,
+    ACTION_TYPE AS ultima_acao_sistema,
+    CASE
+        WHEN ACTION_TYPE IN ('auto-close', 'auto-close-with-missing-units') THEN 'Automático 🤖'
+        WHEN ACTION_TYPE = 'close' THEN 'Manual / Auditado ✅'
+        ELSE 'Aberto / Em Processo 🕒'
+    END AS status_fechamento,
+    Fecha_local_2 AS data_hora_evento,
+    DESTINATION_FACILITY_ID AS destino,
+    SHP_STATUS AS status_auditoria
+FROM \`meli-bi-data.WHOWNER.LK_SHP_CONTAINER_PI_FEED\`
+WHERE FACILITY_ID = '{FACILITY_ID}'
+  AND SITE_ID = 'MLB'
+  AND DATE(Fecha_local_2) BETWEEN '{DATA_INICIO}' AND '{DATA_FIM}'
+ORDER BY data_hora_evento DESC;`;
+
+const EXEMPLO=`id_carrinho\tciclo\tultima_acao_sistema\tstatus_fechamento\tdata_hora_evento\tdestino\tstatus_auditoria
+14240381\tC2_PM1\tclose\tManual / Auditado ✅\t2026-06-02 13:51:13\t\t
+14240423\tC5_PM1\tclose\tManual / Auditado ✅\t2026-06-02 13:51:05\t\t
+14240822\tD10_PM1\tauto-close\tAutomático 🤖\t2026-06-02 13:23:00\t\t
+8298473\tA6_PM1\tauto-close\tAutomático 🤖\t2026-06-02 13:19:07\t\t
+14240857\tD14_PM1\tauto-close-with-missing-units\tAutomático 🤖\t2026-06-02 13:06:36\t\t
+14240584\tC17_PM1\tauto-close\tAutomático 🤖\t2026-06-02 13:04:51\tESP16\t
+14432293\tVW3_AMDE\tauto-close\tAutomático 🤖\t2026-06-02 07:10:29\t\t
+14432405\tVW1_AMDE\tauto-close\tAutomático 🤖\t2026-06-02 07:10:21\t\t
+14432342\tVW2_AMDE\tauto-close\tAutomático 🤖\t2026-06-02 07:05:45\t\t
+14238750\tVQ3_AM1\tclose\tManual / Auditado ✅\t2026-06-02 11:59:45\t\t
+14238736\tVQ1_AM1\tclose\tManual / Auditado ✅\t2026-06-02 11:58:45\t\t
+14239471\tV6_AM1\tauto-close-with-missing-units\tAutomático 🤖\t2026-06-02 09:43:27\tESP16\t
+14236762\tR20_AM1\tauto-close-with-missing-units\tAutomático 🤖\t2026-06-02 09:10:09\t\t
+14236790\tVA4_AM1\tauto-close\tAutomático 🤖\t2026-06-02 08:38:08\tESP16\t
+14234676\tB7_AM1\tclose\tManual / Auditado ✅\t2026-06-02 08:36:08\t\t
+14235824\tK5_AM1\tauto-close-with-missing-units\tAutomático 🤖\t2026-06-02 08:33:42\t\t
+14239016\tT1_AM1\tauto-close\tAutomático 🤖\t2026-06-02 07:29:16\t\t
+14499332\tVZ9_AM0\tauto-close-with-missing-units\tAutomático 🤖\t2026-06-02 11:16:14\t\t
+14396180\tVZ7_AM0\tclose\tManual / Auditado ✅\t2026-06-02 06:12:57\t\t
+99000010\tX1_CHP\tclose\tManual / Auditado ✅\t2026-06-02 09:00:00\t\t
+99000011\tX2_CHP\tauto-close\tAutomático 🤖\t2026-06-02 09:05:00\t\t
+99000001\tX1_SD\tclose\tManual / Auditado ✅\t2026-06-02 09:00:00\t\t
+99000002\tX2_SD\tauto-close\tAutomático 🤖\t2026-06-02 09:05:00\t\t
+14238750\tVQ3_AM1\tclose\tManual / Auditado ✅\t2026-06-01 11:59:45\t\t
+14238736\tVQ1_AM1\tclose\tManual / Auditado ✅\t2026-06-01 11:58:45\t\t
+14240822\tD10_PM1\tauto-close\tAutomático 🤖\t2026-06-01 13:23:00\t\t
+8298473\tA6_PM1\tauto-close\tAutomático 🤖\t2026-06-01 13:19:07\t\t
+14432293\tVW3_AMDE\tauto-close\tAutomático 🤖\t2026-06-01 07:10:29\t\t
+14499332\tVZ9_AM0\tauto-close-with-missing-units\tAutomático 🤖\t2026-06-01 11:16:14\t\t
+14396180\tVZ7_AM0\tclose\tManual / Auditado ✅\t2026-06-01 06:12:57\t\t`;
+
+// ══ ESTADO GLOBAL ══
+let dadosCompletos=[],dadosFiltrados=[],barChartInst=null,donutChartInst=null,evolucaoChartInst=null;
+const PAGE_SIZE=20; let paginaAtual=1; const TARGET=70;
+let viewAtual='consolidado';
+let ciclosSelecionados=new Set();
+
+const CICLO_CORES={AM1:'#58d9f9',PM1:'#3fb950',AMDE:'#d2a8ff',AM0:'#f0c040',CHP:'#f85149',SD:'#25d366'};
+function corCiclo(c){ return CICLO_CORES[c]||`hsl(${Math.abs(c.split('').reduce((a,b)=>a+b.charCodeAt(0),0))%360},70%,60%)`; }
+
+// ══ UTILS ══
+function hoje(){ return new Date().toISOString().split('T')[0]; }
+function ontem(){ const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().split('T')[0]; }
+function seteDiasAtras(){ const d=new Date(); d.setDate(d.getDate()-6); return d.toISOString().split('T')[0]; }
+function formatarData(d){ if(!d) return ''; const [y,m,dia]=d.split('-'); return `${dia}/${m}/${y}`; }
+function classificarCiclo(cicloRaw){
+  const c=String(cicloRaw??'').trim();
+  if(!c||/^\d+$/.test(c)) return null;
+  const parts=c.split('_');
+  const s=parts.length>=2?parts[parts.length-1].toUpperCase():c.toUpperCase();
+  return s==='MDE'?'AMDE':s;
+}
+function classificarTipo(acao){ return String(acao).toLowerCase()==='close'?'manual':'auto'; }
+
+// ══ VIEW SWITCHER ══
+function trocarView(v){
+  viewAtual=v;
+  document.getElementById('btnConsolidado').classList.toggle('ativo',v==='consolidado');
+  document.getElementById('btnPorDia').classList.toggle('ativo',v==='pordia');
+  if(!dadosFiltrados.length) return;
+  document.getElementById('viewConsolidado').style.display=v==='consolidado'?'block':'none';
+  document.getElementById('viewPorDia').style.display=v==='pordia'?'block':'none';
+  if(v==='pordia') renderViewPorDia();
+}
+
+// ══ MODAIS PRINCIPAIS ══
+function abrirModal(){ document.getElementById('modalOverlay').classList.add('active'); document.body.style.overflow='hidden'; }
+function fecharModal(){ document.getElementById('modalOverlay').classList.remove('active'); document.body.style.overflow=''; }
+function fecharModalFora(e){ if(e.target===document.getElementById('modalOverlay')) fecharModal(); }
+function limparArea(){ document.getElementById('pasteArea').value=''; document.getElementById('modalStatus').style.display='none'; }
+function mostrarStatus(msg){ const el=document.getElementById('modalStatus'); el.textContent=msg; el.style.display='block'; }
+
+function abrirModalQuery(){
+  const h=hoje();
+  if(!document.getElementById('queryDataInicio').value) document.getElementById('queryDataInicio').value=h;
+  if(!document.getElementById('queryDataFim').value)    document.getElementById('queryDataFim').value=h;
+  atualizarQueryPreview();
+  document.getElementById('modalQueryOverlay').classList.add('active'); document.body.style.overflow='hidden';
+}
+function fecharModalQuery(){ document.getElementById('modalQueryOverlay').classList.remove('active'); document.body.style.overflow=''; }
+function fecharModalQueryFora(e){ if(e.target===document.getElementById('modalQueryOverlay')) fecharModalQuery(); }
+
+function atualizarQueryPreview(){
+  const ini=document.getElementById('queryDataInicio').value||'AAAA-MM-DD';
+  const fim=document.getElementById('queryDataFim').value||'AAAA-MM-DD';
+  const facility=(document.getElementById('queryFacility').value||'SSP15').trim().toUpperCase();
+  const prev=document.getElementById('periodPreview');
+  if(ini!=='AAAA-MM-DD'&&fim!=='AAAA-MM-DD'){ prev.textContent=`📅 ${formatarData(ini)} → ${formatarData(fim)}`; prev.style.color='#3fb950'; }
+  else { prev.textContent='Selecione as datas acima'; prev.style.color='#555'; }
+  const q=QUERY_BASE
+    .replace('{FACILITY_ID}',facility)
+    .replace('{DATA_INICIO}',ini)
+    .replace('{DATA_FIM}',fim);
+  document.getElementById('queryBox').innerHTML=q
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\b(SELECT|FROM|WHERE|AND|CASE|WHEN|THEN|ELSE|END|AS|IN|ORDER BY|BETWEEN|DESC)\b/g,'<span class="kw">$1</span>')
+    .replace(/--[^\n]*/g,'<span class="cm">$&</span>')
+    .replace(/'([^']*)'/g,(m,p)=>{
+      if(p===ini||p===fim) return `'<span class="dt">${p}</span>'`;
+      if(p===facility)     return `'<span class="fc">${p}</span>'`;
+      return `<span class="str">'${p}'</span>`;
+    });
+}
+
+function copiarQuery(){
+  const ini=document.getElementById('queryDataInicio').value||'AAAA-MM-DD';
+  const fim=document.getElementById('queryDataFim').value||'AAAA-MM-DD';
+  const facility=(document.getElementById('queryFacility').value||'SSP15').trim().toUpperCase();
+  const texto=QUERY_BASE
+    .replace('{FACILITY_ID}',facility)
+    .replace('{DATA_INICIO}',ini)
+    .replace('{DATA_FIM}',fim);
+  const btn=document.getElementById('btnCopiar');
+  const done=()=>{ btn.textContent='✅ Copiado!'; btn.classList.add('copiado'); setTimeout(()=>{ btn.textContent='📋 Copiar Query'; btn.classList.remove('copiado'); },2000); };
+  navigator.clipboard.writeText(texto).then(done).catch(()=>{ const ta=document.createElement('textarea'); ta.value=texto; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); });
+}
+
+function abrirModalWhatsapp(){
+  if(!dadosFiltrados.length){ alert('Importe os dados antes de gerar o farol!'); return; }
+  document.getElementById('wppPreview').textContent=gerarTextoWpp();
+  document.getElementById('modalWppOverlay').classList.add('active'); document.body.style.overflow='hidden';
+}
+function fecharModalWpp(){ document.getElementById('modalWppOverlay').classList.remove('active'); document.body.style.overflow=''; }
+function fecharModalWppFora(e){ if(e.target===document.getElementById('modalWppOverlay')) fecharModalWpp(); }
+function copiarWpp(){
+  const texto=document.getElementById('wppPreview').textContent;
+  const btn=document.getElementById('btnCopiarWpp');
+  const done=()=>{ btn.textContent='✅ Copiado!'; btn.classList.add('copiado'); setTimeout(()=>{ btn.textContent='📋 Copiar Farol'; btn.classList.remove('copiado'); },2000); };
+  navigator.clipboard.writeText(texto).then(done).catch(()=>{ const ta=document.createElement('textarea'); ta.value=texto; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); });
+}
+
+// ══ MODAIS PREMISSAS E COMO USAR ══
+function abrirPremissas(){ document.getElementById('modalPremissas').style.display='flex'; document.body.style.overflow='hidden'; }
+function fecharPremissas(){ document.getElementById('modalPremissas').style.display='none'; document.body.style.overflow=''; }
+function abrirComoUsar(){ document.getElementById('modalComoUsar').style.display='flex'; document.body.style.overflow='hidden'; }
+function fecharComoUsar(){ document.getElementById('modalComoUsar').style.display='none'; document.body.style.overflow=''; }
+document.getElementById('modalPremissas').addEventListener('click',function(e){ if(e.target===this) fecharPremissas(); });
+document.getElementById('modalComoUsar').addEventListener('click',function(e){ if(e.target===this) fecharComoUsar(); });
+
+// ══ WHATSAPP ══
+function gerarTextoWpp(){
+  const total=dadosFiltrados.length, autos=dadosFiltrados.filter(r=>r.tipo==='auto').length;
+  const manuais=total-autos, pctAuto=+((autos/total)*100).toFixed(1), gap=+(pctAuto-TARGET).toFixed(1);
+  const statusGeral=pctAuto>=TARGET?'✅ DENTRO DO TARGET':'⚠️ ABAIXO DO TARGET';
+  const datas=dadosFiltrados.map(r=>r.dataStr).filter(Boolean).sort();
+  const periodo=datas.length?(datas[0]===datas[datas.length-1]?formatarData(datas[0]):`${formatarData(datas[0])} → ${formatarData(datas[datas.length-1])}`):'–';
+  const facility=(document.getElementById('queryFacility')||{value:'SSP15'}).value||'SSP15';
+  const ciclosMap={};
+  dadosFiltrados.forEach(r=>{ if(!ciclosMap[r.ciclo]) ciclosMap[r.ciclo]={auto:0,manual:0}; ciclosMap[r.ciclo][r.tipo]++; });
+  const ciclosOrdenados=Object.entries(ciclosMap).sort((a,b)=>(b[1].auto+b[1].manual)-(a[1].auto+a[1].manual));
+  const icones={AM1:'🌙',PM1:'☀️',AMDE:'🌆',AM0:'🌅',CHP:'📋',SD:'🔵'};
+  const linhasCiclo=ciclosOrdenados.map(([ciclo,vals])=>{
+    const tot=vals.auto+vals.manual, pct=+((vals.auto/tot)*100).toFixed(1);
+    return `${icones[ciclo]||'📦'} ${ciclo.padEnd(5)} → ${String(tot).padStart(3)} gaiolas | 🤖 ${pct}% ${pct>=TARGET?'✅':pct>0?'⚠️':'🚨'}`;
+  }).join('\n');
+  const abaixo=ciclosOrdenados.filter(([,v])=>+((v.auto/(v.auto+v.manual))*100)<TARGET)
+    .map(([c,v])=>{ const t=v.auto+v.manual; const p=+((v.auto/t)*100).toFixed(1); return `⚠️ ${c}: ${p}% (${(p-TARGET).toFixed(1)} p.p.)`; }).join('\n');
+  const dentro=ciclosOrdenados.filter(([,v])=>+((v.auto/(v.auto+v.manual))*100)>=TARGET)
+    .map(([c,v])=>{ const t=v.auto+v.manual; const p=+((v.auto/t)*100).toFixed(1); return `✅ ${c}: ${p}%`; }).join(' | ');
+  return `📍 *FAROL OPERACIONAL – FECHAMENTO DE GAIOLAS*\n📅 Período: ${periodo} | 🏭 ${facility.toUpperCase()}\n🎯 Target Automático: ${TARGET}%\n\n━━━━━━━━━━━━━━\n📦 *RESULTADO GERAL*\n━━━━━━━━━━━━━━\nTotal: *${total} gaiolas*\n🤖 Automático: *${autos} (${pctAuto}%)* ${statusGeral}\n✋ Manual: ${manuais} (${(100-pctAuto).toFixed(1)}%)\n📉 Gap vs meta: ${gap>=0?'+':''}${gap} p.p.\n\n━━━━━━━━━━━━━━\n🔵 *POR CICLO*\n━━━━━━━━━━━━━━\n${linhasCiclo}\n\n━━━━━━━━━━━━━━\n🎯 *ATENÇÃO*\n━━━━━━━━━━━━━━\n${abaixo||'✅ Todos os ciclos dentro do target!'}${dentro?`\n\n✅ *Benchmark:* ${dentro}`:''}\n━━━━━━━━━━━━━━\n_Informativo Operacional_ 🏭`;
+}
+
+// ══ DOWNLOAD CSV ══
+function downloadCSV(){
+  if(!dadosFiltrados.length){ alert('Nenhum dado para exportar!'); return; }
+  const cabecalho=['id_carrinho','ciclo','ciclo_original','acao_sistema','status_fechamento','data','destino','tipo'];
+  const linhas=dadosFiltrados.map(r=>[r.id,r.ciclo,r.cicloRaw,r.acao,r.status,r.dataStr||'',r.dest||'',r.tipo]
+    .map(v=>{ const s=String(v??'').replace(/"/g,'""'); return /[,\n\r"]/.test(s)?`"${s}"`:s; }).join(','));
+  const csv=[cabecalho.join(','),...linhas].join('\n');
+  const dataIni=document.getElementById('filtroInicio').value;
+  const dataFim=document.getElementById('filtroFim').value;
+  const cicloSel=document.getElementById('filtroCiclo').value;
+  let nomePeriodo='';
+  if(dataIni&&dataFim&&dataIni===dataFim) nomePeriodo=`_${dataIni}`;
+  else if(dataIni||dataFim) nomePeriodo=`_${dataIni||'inicio'}_ate_${dataFim||'fim'}`;
+  const nomeArquivo=`farol_gaiolas${nomePeriodo}${cicloSel?`_${cicloSel}`:''}.csv`;
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=nomeArquivo;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+// ══ PROCESSAR DADOS ══
+function processarColagem(){
+  const texto=document.getElementById('pasteArea').value.trim();
+  if(!texto){ alert('Cole os dados antes de processar!'); return; }
+  const ok=parsearTexto(texto);
+  if(ok){ mostrarStatus(`✅ ${dadosCompletos.length} registros carregados com sucesso!`); setTimeout(()=>fecharModal(),1200); }
+}
+function carregarExemplo(){ document.getElementById('pasteArea').value=EXEMPLO; mostrarStatus('📂 Dados de exemplo carregados — clique em Processar Dados'); }
+
+function parsearTexto(texto){
+  const linhas=texto.split('\n').map(l=>l.trimEnd()).filter(l=>l);
+  if(linhas.length<2){ alert('Dados insuficientes.'); return false; }
+  const headers=linhas[0].split('\t').map(h=>h.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+  const idx=nome=>headers.findIndex(h=>h.includes(nome));
+  const iId=idx('id')!=-1?idx('id'):0, iCiclo=idx('ciclo')!=-1?idx('ciclo'):1,
+        iAcao=idx('acao')!=-1?idx('acao'):2, iStat=idx('status')!=-1?idx('status'):3,
+        iDt=idx('data')!=-1?idx('data'):4, iDest=idx('destino')!=-1?idx('destino'):5;
+  dadosCompletos=linhas.slice(1).map(linha=>{
+    const cols=linha.split('\t');
+    const id=(cols[iId]??'').trim(), cicloRaw=(cols[iCiclo]??'').trim();
+    const acao=(cols[iAcao]??'').trim(), status=(cols[iStat]??'').trim();
+    const dtRaw=(cols[iDt]??'').trim(), dest=(cols[iDest]??'').trim();
+    const ciclo=classificarCiclo(cicloRaw);
+    if(!ciclo||!id) return null;
+    return{id,cicloRaw,ciclo,acao,status,dataStr:dtRaw?dtRaw.substring(0,10):'',dest,tipo:classificarTipo(acao)};
+  }).filter(r=>r!==null);
+  const ignorados=linhas.slice(1).length-dadosCompletos.length;
+  const ciclos=[...new Set(dadosCompletos.map(r=>r.ciclo))].sort();
+  const sel=document.getElementById('filtroCiclo');
+  sel.innerHTML='<option value="">Todos</option>';
+  ciclos.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o); });
+  ciclosSelecionados=new Set(ciclos);
+  const datas=dadosCompletos.map(r=>r.dataStr).filter(Boolean).sort();
+  const periodo=datas.length?(datas[0]===datas[datas.length-1]?formatarData(datas[0]):`${formatarData(datas[0])} → ${formatarData(datas[datas.length-1])}`):'–';
+  document.getElementById('topBarInfo').innerHTML=
+    `<strong style="color:#3fb950">${dadosCompletos.length} registros</strong> carregados
+     &nbsp;|&nbsp; Período: <strong style="color:#58d9f9">${periodo}</strong>
+     &nbsp;|&nbsp; Ciclos: <strong style="color:#58d9f9">${ciclos.join(', ')}</strong>
+     ${ignorados>0?`&nbsp;|&nbsp; <span style="color:#555">${ignorados} numéricos ignorados</span>`:''}`;
+  dadosFiltrados=[...dadosCompletos];
+  paginaAtual=1;
+  renderDashboard();
+  return true;
+}
+// ══ FILTROS ══
+function filtrarPeriodo(tipo,btn){
+  document.querySelectorAll('.btn-periodo').forEach(b=>b.classList.remove('ativo'));
+  btn.classList.add('ativo');
+  const h=hoje();
+  if(tipo==='hoje'){
+    document.getElementById('filtroInicio').value=h;
+    document.getElementById('filtroFim').value=h;
+  } else if(tipo==='ontem'){
+    const o=ontem();
+    document.getElementById('filtroInicio').value=o;
+    document.getElementById('filtroFim').value=o;
+  } else if(tipo==='7dias'){
+    document.getElementById('filtroInicio').value=seteDiasAtras();
+    document.getElementById('filtroFim').value=h;
+  }
+  aplicarFiltros();
+}
+
+function aplicarFiltros(){
+  const dataIni=document.getElementById('filtroInicio').value;
+  const dataFim=document.getElementById('filtroFim').value;
+  const cicloSel=document.getElementById('filtroCiclo').value;
+  dadosFiltrados=dadosCompletos.filter(r=>{
+    if(dataIni&&r.dataStr<dataIni) return false;
+    if(dataFim&&r.dataStr>dataFim) return false;
+    if(cicloSel&&r.ciclo!==cicloSel) return false;
+    return true;
+  });
+  let st=`📌 ${dadosFiltrados.length} registros`;
+  if(dataIni||dataFim) st+=` | ${formatarData(dataIni)||'início'} → ${formatarData(dataFim)||'fim'}`;
+  if(cicloSel) st+=` | Ciclo: ${cicloSel}`;
+  document.getElementById('filtroStatus').textContent=st;
+  paginaAtual=1;
+  renderDashboard();
+  if(viewAtual==='pordia') renderViewPorDia();
+}
+
+function limparFiltros(){
+  ['filtroInicio','filtroFim'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('filtroCiclo').value='';
+  document.getElementById('filtroStatus').textContent='';
+  document.querySelectorAll('.btn-periodo').forEach(b=>b.classList.remove('ativo'));
+  dadosFiltrados=[...dadosCompletos];
+  paginaAtual=1;
+  renderDashboard();
+  if(viewAtual==='pordia') renderViewPorDia();
+}
+
+// ══ RENDER DASHBOARD ══
+function renderDashboard(){
+  document.getElementById('emptyState').style.display=dadosFiltrados.length?'none':'block';
+  if(!dadosFiltrados.length){
+    document.getElementById('viewConsolidado').style.display='none';
+    document.getElementById('viewPorDia').style.display='none';
+    return;
+  }
+  document.getElementById('viewConsolidado').style.display=viewAtual==='consolidado'?'block':'none';
+  document.getElementById('viewPorDia').style.display=viewAtual==='pordia'?'block':'none';
+  const total=dadosFiltrados.length, autos=dadosFiltrados.filter(r=>r.tipo==='auto').length;
+  const manuais=total-autos, pctAuto=+((autos/total)*100).toFixed(1), gap=+(pctAuto-TARGET).toFixed(1);
+  const cls=pctAuto>=TARGET?'ok':pctAuto>=40?'warn':'critic';
+  document.getElementById('geralDestaque').className=`geral-destaque ${cls}`;
+  document.getElementById('geralPct').textContent=pctAuto+'%';
+  const badgeEl=document.getElementById('geralBadge');
+  badgeEl.textContent=pctAuto>=TARGET?`✅ DENTRO DO TARGET (+${gap} p.p.)`:`⚠️ ABAIXO DO TARGET (${gap} p.p.)`;
+  badgeEl.className=`geral-badge ${pctAuto>=TARGET?'badge-ok':'badge-warn'}`;
+  document.getElementById('geralTitulo').textContent=`${autos.toLocaleString('pt-BR')} automáticos de ${total.toLocaleString('pt-BR')} gaiolas`;
+  document.getElementById('geralDesc').innerHTML=`🤖 Automático: <strong style="color:#3fb950">${autos}</strong> (${pctAuto}%) &nbsp;&nbsp;✋ Manual: <strong style="color:#f0c040">${manuais}</strong> (${(100-pctAuto).toFixed(1)}%) &nbsp;&nbsp;🎯 Meta: <strong style="color:#58d9f9">${TARGET}%</strong>`;
+  const bc=pctAuto>=TARGET?'#3fb950':pctAuto>=40?'#f0c040':'#f85149';
+  document.getElementById('geralBarFill').style.cssText=`width:${Math.min(pctAuto,100)}%;background:${bc};`;
+  document.getElementById('kpiTotal').textContent=total.toLocaleString('pt-BR');
+  document.getElementById('kpiAuto').textContent=autos.toLocaleString('pt-BR');
+  document.getElementById('kpiManual').textContent=manuais.toLocaleString('pt-BR');
+  document.getElementById('kpiGap').textContent=(gap>=0?'+':'')+gap+' p.p.';
+  document.getElementById('kpiGap').style.color=gap>=0?'#3fb950':'#f85149';
+  const ac=pctAuto>=TARGET?'#3fb950':'#f0c040';
+  document.getElementById('kpiAutoLbl').innerHTML=`🤖 Automático<br><span style="color:${ac};font-size:12px;font-weight:700">${pctAuto}% ${pctAuto>=TARGET?'✅':'⚠️'} vs meta ${TARGET}%</span>`;
+  document.getElementById('kpiManualLbl').innerHTML=`✋ Manual (atenção)<br><span style="color:#f0c040;font-size:12px;font-weight:700">${(100-pctAuto).toFixed(1)}%</span>`;
+  const ciclosMap={};
+  dadosFiltrados.forEach(r=>{ if(!ciclosMap[r.ciclo]) ciclosMap[r.ciclo]={auto:0,manual:0}; ciclosMap[r.ciclo][r.tipo]++; });
+  const ciclosOrdenados=Object.entries(ciclosMap).sort((a,b)=>(b[1].auto+b[1].manual)-(a[1].auto+a[1].manual));
+  const icones={AM1:'🌙',PM1:'☀️',AMDE:'🌆',AM0:'🌅',CHP:'📋',SD:'🔵'};
+  document.getElementById('cicloRow').innerHTML=ciclosOrdenados.map(([ciclo,vals])=>{
+    const tot=vals.auto+vals.manual, pct=+((vals.auto/tot)*100).toFixed(1);
+    const gcls=pct>=TARGET?'ok':pct>0?'warn':'critic';
+    const bcls=pct>=TARGET?'badge-ok':pct>0?'badge-warn':'badge-critic';
+    const gapC=(pct-TARGET).toFixed(1);
+    return `<div class="ciclo-card ${gcls}">
+      <h3>${icones[ciclo]||'📦'} ${ciclo}</h3>
+      <div class="total-c">${tot.toLocaleString('pt-BR')} registros</div>
+      <div class="pct-auto">${pct}%</div>
+      <span class="status-badge ${bcls}">${pct>=TARGET?`✅ +${gapC} p.p.`:`${pct===0?'🚨':'⚠️'} ${gapC} p.p.`}</span>
+      <div class="sub">🤖 Auto: <strong style="color:#3fb950">${vals.auto}</strong><br>✋ Manual: <strong style="color:#f0c040">${vals.manual}</strong></div>
+      <div class="bar-wrap">
+        <div class="bar-auto-fill" style="width:${pct}%"></div>
+        <div class="bar-manual-fill" style="width:${100-pct}%;left:${pct}%"></div>
+        <div class="bar-target" style="left:${TARGET}%"></div>
+      </div>
+      <div class="bar-label">▲ meta ${TARGET}%</div>
+    </div>`;
+  }).join('');
+  renderCharts(ciclosOrdenados);
+  renderTabela();
+  const datas=dadosFiltrados.map(r=>r.dataStr).filter(Boolean).sort();
+  const periodo=datas.length?(datas[0]===datas[datas.length-1]?formatarData(datas[0]):`${formatarData(datas[0])} → ${formatarData(datas[datas.length-1])}`):'–';
+  document.getElementById('footerPeriodo').textContent=`📋 PERÍODO: ${periodo} | 🎯 Target: ${TARGET}% Automático`;
+  document.getElementById('footerResumo').textContent=`Geral: ${pctAuto}% 🤖 | Gap: ${gap>=0?'+':''}${gap} p.p. | `+
+    ciclosOrdenados.map(([c,v])=>{ const t=v.auto+v.manual; const p=+((v.auto/t)*100).toFixed(1); return `${c}: ${p}% ${p>=TARGET?'✅':'⚠️'}`; }).join(' | ');
+}
+
+// ══ VIEW POR DIA ══
+function renderViewPorDia(){
+  const ciclos=[...new Set(dadosFiltrados.map(r=>r.ciclo))].sort();
+  document.getElementById('cicloFlags').innerHTML=ciclos.map(c=>{
+    const cor=corCiclo(c), checked=ciclosSelecionados.has(c);
+    return `<label class="flag-ciclo ${checked?'checked':''}" style="--cor:${cor}" onclick="toggleCicloFlag('${c}',this)">
+      <input type="checkbox" ${checked?'checked':''}><span class="dot"></span>${c}
+    </label>`;
+  }).join('');
+  renderEvolucaoDiaria();
+  renderResumoDias();
+}
+
+function toggleCicloFlag(ciclo,el){
+  if(ciclosSelecionados.has(ciclo)) ciclosSelecionados.delete(ciclo);
+  else ciclosSelecionados.add(ciclo);
+  el.classList.toggle('checked',ciclosSelecionados.has(ciclo));
+  renderEvolucaoDiaria();
+  renderResumoDias();
+}
+
+function renderEvolucaoDiaria(){
+  const datasSet=new Set(dadosFiltrados.map(r=>r.dataStr).filter(Boolean));
+  const datas=[...datasSet].sort();
+  const labels=datas.map(d=>formatarData(d));
+  const datasets=[...(ciclosSelecionados)].map(ciclo=>{
+    const cor=corCiclo(ciclo);
+    return{
+      label:ciclo,
+      data:datas.map(d=>{ const regs=dadosFiltrados.filter(r=>r.dataStr===d&&r.ciclo===ciclo); if(!regs.length) return null; return+((regs.filter(r=>r.tipo==='auto').length/regs.length)*100).toFixed(1); }),
+      borderColor:cor, backgroundColor:cor+'33', pointBackgroundColor:cor,
+      pointRadius:5, pointHoverRadius:7, borderWidth:2.5, tension:0.3, fill:false, spanGaps:true
+    };
+  });
+  datasets.push({ label:`🎯 Target ${TARGET}%`, data:datas.map(()=>TARGET), borderColor:'#58d9f9', borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false, tension:0 });
+  if(evolucaoChartInst) evolucaoChartInst.destroy();
+  evolucaoChartInst=new Chart(document.getElementById('evolucaoChart').getContext('2d'),{
+    type:'line', data:{labels,datasets},
+    options:{responsive:true,
+      plugins:{ legend:{labels:{color:'#ccc',font:{size:11}}}, tooltip:{callbacks:{label:(i)=>`${i.dataset.label}: ${i.raw!==null?i.raw+'%':'sem dados'}`}} },
+      scales:{ x:{ticks:{color:'#aaa'},grid:{color:'#21262d'}}, y:{min:0,max:110,ticks:{color:'#aaa',callback:v=>v+'%'},grid:{color:'#21262d'}} }
+    }
+  });
+}
+
+function renderResumoDias(){
+  const datasSet=new Set(dadosFiltrados.map(r=>r.dataStr).filter(Boolean));
+  const datas=[...datasSet].sort();
+  const icones={AM1:'🌙',PM1:'☀️',AMDE:'🌆',AM0:'🌅',CHP:'📋',SD:'🔵'};
+  document.getElementById('resumoDias').innerHTML=datas.map(d=>{
+    const regs=dadosFiltrados.filter(r=>r.dataStr===d);
+    const tot=regs.length, autos=regs.filter(r=>r.tipo==='auto').length;
+    const pct=+((autos/tot)*100).toFixed(1);
+    const cor=pct>=TARGET?'#3fb950':pct>=40?'#f0c040':'#f85149';
+    const detalhesCiclos=[...ciclosSelecionados].map(ciclo=>{
+      const cr=regs.filter(r=>r.ciclo===ciclo); if(!cr.length) return null;
+      const a=cr.filter(r=>r.tipo==='auto').length, p=+((a/cr.length)*100).toFixed(1);
+      return `${icones[ciclo]||'📦'} ${ciclo}: ${p}% ${p>=TARGET?'✅':p>0?'⚠️':'🚨'}`;
+    }).filter(Boolean).join('<br>');
+    return `<div class="resumo-dia-card" style="border-top-color:${cor}">
+      <div class="dia-label">📅 ${formatarData(d)}</div>
+      <div class="dia-pct" style="color:${cor}">${pct}%</div>
+      <div class="dia-sub">🤖 ${autos} auto | ✋ ${tot-autos} manual<br>${detalhesCiclos||'<span style="color:#555">Sem ciclos selecionados</span>'}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══ CHARTS ══
+function renderCharts(ciclosOrdenados){
+  const labels=ciclosOrdenados.map(([c])=>c);
+  const pctAutos=ciclosOrdenados.map(([,v])=>{const t=v.auto+v.manual;return+((v.auto/t)*100).toFixed(1);});
+  const pctMans=pctAutos.map(p=>+(100-p).toFixed(1));
+  const colors=pctAutos.map(v=>v>=TARGET?'#3fb950':v>0?'#f0c040':'#f85149');
+  const tAuto=ciclosOrdenados.reduce((s,[,v])=>s+v.auto,0);
+  const tMan=ciclosOrdenados.reduce((s,[,v])=>s+v.manual,0);
+  if(barChartInst)   barChartInst.destroy();
+  if(donutChartInst) donutChartInst.destroy();
+  barChartInst=new Chart(document.getElementById('barChart').getContext('2d'),{
+    type:'bar',data:{labels,datasets:[
+      {label:'🤖 % Automático',data:pctAutos,backgroundColor:colors,borderRadius:6,order:2},
+      {label:'✋ % Manual',data:pctMans,backgroundColor:'rgba(240,192,64,0.15)',borderColor:'#f0c040',borderWidth:1,borderRadius:6,order:3},
+      {label:`🎯 Target ${TARGET}%`,data:labels.map(()=>TARGET),type:'line',borderColor:'#58d9f9',borderWidth:2,borderDash:[6,4],pointRadius:0,fill:false,order:1}
+    ]},
+    options:{responsive:true,plugins:{title:{display:true,text:'% Automático por Ciclo vs Target',color:'#fff',font:{size:13,weight:'bold'}},legend:{labels:{color:'#ccc',font:{size:11}}},tooltip:{callbacks:{afterLabel:(i)=>i.datasetIndex===0?`Gap: ${(i.raw-TARGET).toFixed(1)} p.p.`:''}}},
+    scales:{x:{ticks:{color:'#aaa'},grid:{color:'#21262d'}},y:{min:0,max:110,ticks:{color:'#aaa',callback:v=>v+'%'},grid:{color:'#21262d'}}}}
+  });
+  donutChartInst=new Chart(document.getElementById('donutChart').getContext('2d'),{
+    type:'doughnut',data:{labels:[`🤖 Automático (${tAuto})`,`✋ Manual (${tMan})`],datasets:[{data:[tAuto,tMan],backgroundColor:['#3fb950','#f0c040'],borderColor:'#0d1117',borderWidth:3,hoverOffset:8}]},
+    options:{responsive:true,plugins:{title:{display:true,text:'Distribuição Geral',color:'#fff',font:{size:13,weight:'bold'}},legend:{position:'bottom',labels:{color:'#ccc',font:{size:10},padding:10}},tooltip:{callbacks:{label:(i)=>` ${i.raw} (${((i.raw/(tAuto+tMan))*100).toFixed(1)}%)`}}},cutout:'65%'}
+  });
+}
+
+// ══ TABELA ══
+function renderTabela(){
+  const inicio=(paginaAtual-1)*PAGE_SIZE;
+  const slice=dadosFiltrados.slice(inicio,inicio+PAGE_SIZE);
+  document.getElementById('tabelaBody').innerHTML=slice.map(r=>`
+    <tr>
+      <td>${r.id}</td>
+      <td><strong style="color:#58d9f9">${r.ciclo}</strong></td>
+      <td style="color:#666;font-size:10px">${r.cicloRaw}</td>
+      <td>${r.acao}</td><td>${r.status}</td>
+      <td>${r.dataStr||'–'}</td><td>${r.dest||'–'}</td>
+      <td><span class="tag ${r.tipo}">${r.tipo==='auto'?'🤖 Auto':'✋ Manual'}</span></td>
+    </tr>`).join('');
+  const totalPags=Math.ceil(dadosFiltrados.length/PAGE_SIZE);
+  const pagDiv=document.getElementById('paginacao');
+  pagDiv.innerHTML='';
+  if(totalPags<=1){ document.getElementById('pagInfo').textContent=''; return; }
+  const addBtn=(txt,pag,active=false,disabled=false)=>{
+    const b=document.createElement('button');
+    b.className='pag-btn'+(active?' active':''); b.textContent=txt; b.disabled=disabled;
+    b.onclick=()=>{ paginaAtual=pag; renderTabela(); }; pagDiv.appendChild(b);
+  };
+  addBtn('◀',paginaAtual-1,false,paginaAtual===1);
+  const s=Math.max(1,paginaAtual-2),e=Math.min(totalPags,paginaAtual+2);
+  for(let i=s;i<=e;i++) addBtn(i,i,i===paginaAtual);
+  addBtn('▶',paginaAtual+1,false,paginaAtual===totalPags);
+  document.getElementById('pagInfo').textContent=`Página ${paginaAtual} de ${totalPags} | ${dadosFiltrados.length} registros`;
+}
+</script>
+
+<!-- ══ RODAPÉ ══ -->
+<div class="rodape-dev">Desenvolvido por <strong>Marcelo Santos</strong></div>
+
+</body>
+</html>
